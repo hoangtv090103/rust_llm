@@ -26,10 +26,10 @@ impl Tokenizer {
         return res;
     }
 
-    pub fn decode(&self, ids: &usize) -> String {
+    pub fn decode(&self, ids: &[usize]) -> String {
         let mut res: String = String::new();
 
-        for i in 0..*ids {
+        for &i in ids {
             res.push(self.itos[i]);
         }
         return res;

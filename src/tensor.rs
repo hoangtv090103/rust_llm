@@ -32,6 +32,31 @@ impl Tensor {
         self.data[r * self.cols + c] = val;
     }
 
+    pub fn embed(&self, ids: &[usize]) -> Tensor {
+        let mut out: Tensor = Tensor::zeros(ids.len(), self.cols);
+
+        for (row, id) in ids.iter().enumerate() {
+            for col in 0..self.cols {
+                out.set(row, col, self.get(*id, col));
+            }
+        }
+        return out;
+    }
+
+    pub fn add(&self, other: &Tensor) -> Tensor {
+        assert_eq!(self.rows, other.rows);
+        assert_eq!(self.cols, other.cols);
+        
+        let mut data:Vec<f32> = vec![0.0; self.rows*self.cols];
+
+        for i in 0..self.data.len() {
+            data[i] = self.data[i] + other.data[i];
+        }
+        
+        let out: Tensor = Tensor::new(data, self.rows, self.cols);
+        return out;
+    }
+
     pub fn matmul(&self, other: &Tensor) -> Tensor {
         assert_eq!(self.cols, other.rows);
 

@@ -5,14 +5,43 @@ use tensor::Tensor;
 use tokenizer::Tokenizer;
 
 fn main() {
-    let tokenizer: Tokenizer = Tokenizer::new("hello world");
+    let tok = Tokenizer::new("abih"); // sorted vocab: 0='a', 1='b', 2='h', 3='i'
+    let ids = tok.encode("hi");
 
-    let encoded: Vec<usize> = tokenizer.encode("hello");
+    println!("Encoded: {:?} -> Decoded: {}", ids, tok.decode(&ids));
 
-    println!("Token IDs: {:?}", encoded);
+    // let a = Tensor::new(vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0], 2, 3);
+    // let b = Tensor::new(vec![7.0, 8.0, 9.0, 10.0, 11.0, 12.0], 3, 2);
+    // let c = a.matmul(&b);
+    // println!("Matmul result: {:?}",c);
 
-    let a = Tensor::new(vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0], 2, 3);
-    let b = Tensor::new(vec![7.0, 8.0, 9.0, 10.0, 11.0, 12.0], 3, 2);
-    let c = a.matmul(&b);
-    println!("Matmul result: {:?}",c);
+    let w_emb = Tensor::new(
+        vec![
+            0.1, 0.2, // 0: 'a'
+            0.3, 0.4, // 1: 'b'
+            0.7, 0.8, // 2: 'h'
+            0.5, 0.6, // 3: 'i'
+        ],
+        4,
+        2,
+    );
+    let w_pos = Tensor::new(
+        vec![
+            0.01, 0.02, // pos 0
+            0.03, 0.04, // pos 1
+            0.05, 0.06, // pos 2
+            0.07, 0.08, // pos 3
+        ],
+        4,
+        2,
+    );
+
+    let tok_emb = w_emb.embed(&ids);
+    let pos_ids: Vec<usize> = (0..ids.len()).collect();
+    let pos_emb = w_pos.embed(&pos_ids);
+
+    let x = tok_emb.add(&pos_emb);
+    
+    println!("Input X: {:?}", x);
+
 }
