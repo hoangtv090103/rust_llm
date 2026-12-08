@@ -6,8 +6,8 @@
 
 pub struct Tensor {
     pub data: Vec<f32>, // need pub in field if wanna access the field outside of the file
-    rows: usize,
-    cols: usize,
+    pub rows: usize,
+    pub cols: usize,
 }
 
 impl Tensor {
@@ -21,6 +21,15 @@ impl Tensor {
             data: vec![0.0; rows * cols],
             rows,
             cols,
+        }
+    }
+
+    pub fn display(&self) {
+        println!("Tensor ({}x{}):", self.rows, self.cols);
+        for row in 0..self.rows {
+            let start = row * self.cols;
+            let end = start + self.cols;
+            println!("  {:?}", &self.data[start..end]);
         }
     }
 
@@ -46,13 +55,13 @@ impl Tensor {
     pub fn add(&self, other: &Tensor) -> Tensor {
         assert_eq!(self.rows, other.rows);
         assert_eq!(self.cols, other.cols);
-        
-        let mut data:Vec<f32> = vec![0.0; self.rows*self.cols];
+
+        let mut data: Vec<f32> = vec![0.0; self.rows * self.cols];
 
         for i in 0..self.data.len() {
             data[i] = self.data[i] + other.data[i];
         }
-        
+
         let out: Tensor = Tensor::new(data, self.rows, self.cols);
         return out;
     }
@@ -77,5 +86,73 @@ impl Tensor {
         assert_eq!(c.data.len(), self.rows * other.cols);
 
         return c;
+    }
+
+    pub fn transpose(&self) -> Tensor {
+        let mut data: Vec<f32> = vec![0.0; self.data.len()];
+        for row in 0..self.rows {
+            for col in 0..self.cols {
+                data[col * self.rows + row] = self.get(row, col);
+            }
+        }
+
+        return Tensor::new(data, self.cols, self.rows);
+    }
+
+    pub fn scale(&self, factor: f32) -> Tensor {
+        let data: Vec<f32> = self.data.iter().map(|&x| x * factor).collect();
+        // let mut data: Vec<f32> = self.data.clone();
+
+        // for i in 0..self.data.len() {
+        //     data[i] = data[i] * factor;
+        // }
+
+        return Tensor::new(data, self.rows, self.cols);
+    }
+
+    pub fn causal_mask(&self) -> Tensor {
+        // No peeking wall
+        let mut data = self.data.clone();
+
+        for row in 0..self.rows {
+            for col in 0..self.cols {
+                if col > row {
+                    data[row * self.cols + col] = f32::NEG_INFINITY;
+                }
+            }
+        }
+        return Tensor::new(data, self.rows, self.cols);
+    }
+
+    pub fn softmax(&self) -> Tensor {
+        let mut data: Vec<f32> = vec![f32::NEG_INFINITY; self.data.len()];
+        let mut max_val: f32;
+        for row in 0..self.rows {
+            max_val = f32::NEG_INFINITY;
+
+            for col in 0..self.cols {
+                let idx = row * self.cols + col;
+                if self.data[idx] > max_val {
+                    max_val = self.data[idx];
+                }
+            }
+
+            let mut row_exps: Vec<f32> = Vec::new();
+
+            let mut sum: f32 = 0.0;
+            for col in 0..self.cols {
+                // Why? Subtracting max_val before .exp() keeps all exponents ≤0,
+                // so e^x is always between 0.0 and 1.0 and never overflows to NaN!
+                let e = (self.get(row, col) - max_val).exp();
+                sum += e;
+                row_exps.push(e);
+            }
+
+            for col in 0..self.cols {
+                data[row * self.cols + col] = row_exps[col] / sum;
+            }
+        }
+
+        return Tensor::new(data, self.rows, self.cols);
     }
 }

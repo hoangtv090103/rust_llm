@@ -41,7 +41,28 @@ fn main() {
     let pos_emb = w_pos.embed(&pos_ids);
 
     let x = tok_emb.add(&pos_emb);
-    
-    println!("Input X: {:?}", x);
 
+    println!("Input X: {:?}", x.display());
+    println!("Transpose X: {:?}", x.transpose().display());
+
+    let w_q = Tensor::new(vec![1.0, 0.0, 0.0, 1.0], 2, 2);
+    let w_k = Tensor::new(vec![1.0, 0.0, 0.0, 1.0], 2, 2);
+    let w_v = Tensor::new(vec![1.0, 0.0, 0.0, 1.0], 2, 2);
+
+    let q = x.matmul(&w_q);
+    let k = x.matmul(&w_k);
+    let v = x.matmul(&w_v);
+
+    let scale = 1.0 / (x.cols as f32).sqrt();
+    let probs = q
+        .matmul(&k.transpose())
+        .scale(scale)
+        .causal_mask()
+        .softmax();
+    let attn_out = probs.matmul(&v);
+
+    println!("Attention Probs:");
+    probs.display();
+    println!("Attention Output:");
+    attn_out.display();
 }
