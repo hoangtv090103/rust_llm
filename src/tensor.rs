@@ -155,4 +155,9 @@ impl Tensor {
 
         return Tensor::new(data, self.rows, self.cols);
     }
+
+    pub fn relu(&self) -> Tensor {
+        let data: Vec<f32> = self.data.iter().map(|&x| x.max(0.0)).collect();
+        Tensor::new(data, self.rows, self.cols)
+    }
 }

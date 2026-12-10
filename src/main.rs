@@ -65,4 +65,39 @@ fn main() {
     probs.display();
     println!("Attention Output:");
     attn_out.display();
+
+    let x1 = x.add(&attn_out);
+
+    let w1 = Tensor::new(
+        vec![
+            0.5, -0.2, 0.3, 0.1, -0.4, 0.6, 0.2, -0.1, -0.3, 0.4, 0.2, -0.5, 0.7, -0.1, 0.4, 0.3,
+        ],
+        2,
+        8,
+    );
+    let w2 = Tensor::new(
+        vec![
+            0.2, -0.1, 0.3, 0.4, -0.2, 0.5, 0.1, -0.3, 0.4, 0.2, -0.1, 0.3, 0.5, -0.2, 0.2, 0.1,
+        ],
+        8,
+        2,
+    );
+
+    let mlp_out = x1.matmul(&w1).relu().matmul(&w2);
+    let x2 = x1.add(&mlp_out);
+
+    let w_head = Tensor::new(
+        vec![
+            0.1, 0.2, -0.3, 0.8, // trait 0 votes for ['a', 'b', 'h', 'i']
+            0.4, -0.1, 0.2, 0.5, // trait 1 votes for ['a', 'b', 'h', 'i']
+        ],
+        2,
+        4,
+    );
+
+    let logits = x2.matmul(&w_head);
+    let next_token_probs = logits.softmax();
+
+    println!("Next-Token Probabilities (Row 0 = after 'h', Row 1 = after 'hi'):");
+    next_token_probs.display();
 }
